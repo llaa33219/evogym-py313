@@ -1,0 +1,97 @@
+# pyproject.toml for the evogym-py313 fork.
+#
+# Build behaviour is controlled by the ``EVOGYM_BUILD_CPP`` environment
+# variable, read by ``setup.py`` at install time:
+#
+#   * Unset / empty  -> pure-Python install.  ``EvoWorld``, ``sample_robot``,
+#                        gym env registration, etc. all work.  ``EvoSim``
+#                        raises a clear ``_SimulatorUnavailableError``.
+#
+#   * "1" / "true" / "on" / "yes"
+#                     -> ``setup.py`` runs CMake to build the
+#                        ``simulator_cpp`` Python extension.  The produced
+#                        ``.so`` is copied into ``evogym/`` so it is
+#                        importable as ``evogym.simulator_cpp`` and gets
+#                        packaged as part of the wheel.
+#
+# The C++ build pulls in OpenGL/X11 system libraries (libGLU-devel,
+# libXrandr-devel, libXinerama-devel, libXcursor-devel, libXi-devel,
+# glfw-devel, glew-devel on Fedora; the corresponding -dev packages on
+# Debian/Ubuntu).  When those are absent the install falls back to the
+# pure-Python build with a clear warning.
+
+[build-system]
+requires = [
+    "setuptools>=64",
+    "wheel",
+    "pybind11>=2.11",
+    "numpy",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evogym-py313"
+version = "0.1.0"
+description = "Evolution Gym fork with Python 3.10-3.13, numpy 2.x, and modern gymnasium support."
+readme = "README.md"
+license = { file = "LICENSE" }
+keywords = [
+    "evolution",
+    "soft-robotics",
+    "benchmark",
+    "co-design",
+    "gymnasium",
+]
+authors = [
+    { name = "Evolution Gym Authors", email = "jagdeep@mit.edu" },
+    { name = "evogym-py313 maintainers" },
+]
+requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Life",
+]
+dependencies = [
+    "gymnasium>=0.26",
+    "numpy>=1.23",
+    "setuptools>=61",  # pkg_resources is used by evogym.envs.base for sim_files lookup
+]
+
+[project.urls]
+Homepage = "https://github.com/llaa33219/evogym-py313"
+Repository = "https://github.com/llaa33219/evogym-py313"
+Issues = "https://github.com/llaa33219/evogym-py313/issues"
+Upstream = "https://github.com/EvolutionGym/evogym"
+
+# ---- setuptools packaging (used by the default build) ----
+[tool.setuptools]
+packages = ["evogym", "evogym.envs"]
+
+[tool.setuptools.package-dir]
+evogym = "evogym"
+"evogym.envs" = "evogym/envs"
+
+[tool.setuptools.package-data]
+# simulator_cpp*.so is the C++ extension itself.
+# libGLEW*.so* / libglfw*.so* are bundled so the extension can find its
+# runtime dependencies via $ORIGIN (see top-level CMakeLists.txt).
+"evogym" = ["simulator_cpp*.so", "libGLEW*.so*", "libglfw*.so*"]
+"evogym.envs" = ["sim_files/*.json"]
+
+# ---- cibuildwheel config ----
+[tool.cibuildwheel]
+skip = ["*-win32", "*-manylinux_i686", "*-musllinux*"]
+test-requires = ["pytest"]
+test-command = "pytest -q tests -k 'not requires_cpp'"
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+before-all = "yum install -y libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel mesa-libGLU-devel glfw-devel glew-devel"
